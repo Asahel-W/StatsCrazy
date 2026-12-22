@@ -2,6 +2,12 @@
 
 Build the `production` branch from the repository root with `Dockerfile`. The image serves React, its static assets, and the read-only Django GraphQL API on port `8000`. Keep the deployment service, jobs, and both databases in the same Northflank project.
 
+## Developer Sandbox sizing
+
+The beta passed a local smoke test with a 256 MiB web container and a 1 GiB Neo4j container. For Neo4j, set `NEO4J_server_memory_heap_initial__size=192m`, `NEO4J_server_memory_heap_max__size=320m`, and `NEO4J_server_memory_pagecache_size=192m`. Use a 6 GiB NVMe volume for the graph. Northflank enforces that minimum for this storage class in the beta project. Use the smallest PostgreSQL addon available to the project, then check the total against the Sandbox allowance. Allow for a cold Neo4j start before sending traffic.
+
+[Northflank Sandbox pricing](https://northflank.com/pricing/)
+
 ## Services and secrets
 
 | Resource | Configuration |
