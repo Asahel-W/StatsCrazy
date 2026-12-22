@@ -9,7 +9,7 @@ Build the `production` branch from the repository root with `Dockerfile`. The im
 | Web | Build the root Dockerfile from `production`. Expose port `8000` as HTTP via Northflank. For an invite-only beta, apply a Northflank access policy to that port. |
 | PostgreSQL | Create a private PostgreSQL 18 addon. Use its standard user and enable backups. |
 | Neo4j | Start with `neo4j:2026.09.0` to match the source store. Give one instance a persistent volume mounted at `/data` and expose Bolt port `7687` privately. Set `NEO4J_AUTH` to the new service credentials. |
-| Health checks | HTTP GET `/healthz` for liveness and `/readyz` for readiness on port `8000`. Set the probe `Host` header to `localhost`. |
+| Health checks | Use a CMD probe inside the container for each endpoint so the request uses the allowed hostname `localhost`. Run `python -c 'from urllib.request import urlopen; urlopen("http://localhost:8000/healthz", timeout=5).close()'` for liveness and replace `/healthz` with `/readyz` for readiness. |
 
 Set these runtime variables through Northflank secrets.
 
