@@ -42,6 +42,16 @@ ORDER_BY = {
     "PlayerSeasonStats": "n.season DESC, n.player_season_stats_id",
 }
 
+ROOT_MATCHES = {
+    ("Game", "team_id"): "(:Team {api_team_id: $team_id})-[:PLAYED_IN]->(n:Game)",
+    ("Play", "game_id"): "(:Game {api_game_id: $game_id})-[:HAS_PLAY]->(n:Play)",
+    ("Event", "play_id"): "(:Play {play_id: $play_id})-[:HAS_EVENT]->(n:Event)",
+    ("PlayerGameStats", "player_id"): "(:Player {api_player_id: $player_id})-[:HAS_GAME_STATS]->(n:PlayerGameStats)",
+    ("PlayerGameStats", "game_id"): "(:Game {api_game_id: $game_id})<-[:FOR_GAME]-(n:PlayerGameStats)",
+    ("PlayerSeasonStats", "player_id"): "(:Player {api_player_id: $player_id})-[:HAS_SEASON_STATS]->(n:PlayerSeasonStats)",
+    ("Roster", "team_id"): "(:Team {api_team_id: $team_id})<-[:OWNED_BY]-(n:Roster)",
+}
+
 FILTERS = {
     ("Player", "team_id"): (
         "EXISTS { (n)-[:MEMBER_OF]->(roster:Roster)-[:OWNED_BY]->(:Team {api_team_id: $team_id}) "
@@ -52,7 +62,6 @@ FILTERS = {
         "replace(toLower(coalesce(n.first_name, '') + ' ' + coalesce(n.last_name, '')), '.', '') "
         "CONTAINS $name"
     ),
-    ("Game", "team_id"): "EXISTS { (:Team {api_team_id: $team_id})-[:PLAYED_IN]->(n) }",
     ("Game", "location"): (
         "(toLower(coalesce(n.location, '')) CONTAINS toLower($location) "
         "OR toLower(coalesce(n.stadium, '')) CONTAINS toLower($location))"
@@ -62,12 +71,6 @@ FILTERS = {
         "ELSE date(datetime({epochSeconds: toInteger(coalesce(n.espn_kickoff_date, n.kickoff_date)), "
         "timezone: 'America/New_York'})) END = date($date)"
     ),
-    ("Play", "game_id"): "EXISTS { (:Game {api_game_id: $game_id})-[:HAS_PLAY]->(n) }",
-    ("Event", "play_id"): "EXISTS { (:Play {play_id: $play_id})-[:HAS_EVENT]->(n) }",
-    ("PlayerGameStats", "player_id"): "EXISTS { (:Player {api_player_id: $player_id})-[:HAS_GAME_STATS]->(n) }",
-    ("PlayerGameStats", "game_id"): "EXISTS { (n)-[:FOR_GAME]->(:Game {api_game_id: $game_id}) }",
-    ("PlayerSeasonStats", "player_id"): "EXISTS { (:Player {api_player_id: $player_id})-[:HAS_SEASON_STATS]->(n) }",
-    ("Roster", "team_id"): "EXISTS { (n)-[:OWNED_BY]->(:Team {api_team_id: $team_id}) }",
 }
 
 
@@ -118,6 +121,7 @@ def root_field(label, singular, parent, info, limit=25, offset=0, **filters):
     if label == "Player" and filters.get("team_id") is not None:
         parameters["season"] = filters.get("season")
     predicates = []
+    match = None
     for name, value in filters.items():
         if value is None:
             continue
@@ -133,11 +137,20 @@ def root_field(label, singular, parent, info, limit=25, offset=0, **filters):
             except ValueError as error:
                 raise GraphQLError(f"{name} must be a numeric ID.") from error
         parameters[name] = value
+        relationship = ROOT_MATCHES.get((label, name))
+        if relationship:
+            if match is None:
+                match = relationship
+            else:
+                predicates.append(f"EXISTS {{ {relationship} }}")
+            continue
         property_name = ALIASES.get(label, {}).get(name, name)
         predicates.append(FILTERS.get((label, name), f"n.{property_name} = ${name}"))
     where = "WHERE " + " AND ".join(predicates) if predicates else ""
+    pattern = match or f"(n:{label})"
+    projection = "DISTINCT n" if match else "n"
     rows, _ = db.cypher_query(
-        f"MATCH (n:{label}) {where} RETURN n ORDER BY {ORDER_BY[label]} SKIP $offset LIMIT $limit",
+        f"MATCH {pattern} {where} RETURN {projection} ORDER BY {ORDER_BY[label]} SKIP $offset LIMIT $limit",
         parameters,
     )
     nodes = [row[0] for row in rows]

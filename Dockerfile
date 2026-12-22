@@ -16,4 +16,4 @@ RUN DJANGO_ENV=development USE_SQLITE_FOR_TESTS=1 python manage.py collectstatic
 ENV DJANGO_ENV=production
 USER 10001:10001
 EXPOSE 8000
-CMD ["gunicorn", "footballtracker.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "45", "--access-logfile", "-"]
+CMD ["gunicorn", "footballtracker.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "45", "--no-control-socket", "--access-logfile", "-"]
