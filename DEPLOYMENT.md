@@ -1,10 +1,10 @@
 # StatsCrazy beta on Northflank
 
-Build the `production` branch from the repository root with `Dockerfile`. The image serves React, its static assets, and the read-only Django GraphQL API on port `8000`. Keep the deployment service, jobs, and both databases in the same Northflank project.
+Build the `production` branch from the repository root with `Dockerfile`. The image serves React, its static assets, and the read-only Django GraphQL API on port `8000`. Keep the web service, jobs, and Neo4j in the same Northflank project and connect Django to Supabase for PostgreSQL.
 
 ## Developer Sandbox sizing
 
-The beta passed a local smoke test with a 256 MiB web container and a 1 GiB Neo4j container. For Neo4j, set `NEO4J_server_memory_heap_initial__size=192m`, `NEO4J_server_memory_heap_max__size=320m`, and `NEO4J_server_memory_pagecache_size=192m`. Use a 6 GiB NVMe volume for the graph. Northflank enforces that minimum for this storage class in the beta project. Use the smallest PostgreSQL addon available to the project, then check the total against the Sandbox allowance. Allow for a cold Neo4j start before sending traffic.
+The beta passed a local smoke test with a 256 MiB web container and a 1 GiB Neo4j container. For Neo4j, set `NEO4J_server_memory_heap_initial__size=192m`, `NEO4J_server_memory_heap_max__size=320m`, and `NEO4J_server_memory_pagecache_size=192m`. Use a 6 GiB NVMe volume for the graph. Northflank enforces that minimum for this storage class in the beta project. Check the web, graph, storage, and jobs against the Sandbox allowance. Allow for a cold Neo4j start before sending traffic.
 
 [Northflank Sandbox pricing](https://northflank.com/pricing/)
 
@@ -13,7 +13,7 @@ The beta passed a local smoke test with a 256 MiB web container and a 1 GiB Neo4
 | Resource | Configuration |
 | --- | --- |
 | Web | Build the root Dockerfile from `production`. Expose port `8000` as HTTP via Northflank. For an invite-only beta, apply a Northflank access policy to that port. |
-| PostgreSQL | Create a private PostgreSQL 18 addon. Use its standard user and enable backups. |
+| PostgreSQL | Connect to the dedicated `statscrazy` database through the Supabase session pooler. Django uses the `statscrazy_django` login and its own `statscrazy` schema. |
 | Neo4j | Start with `neo4j:2026.09.0` to match the source store. Give one instance a persistent volume mounted at `/data` and expose Bolt port `7687` privately. Set `NEO4J_AUTH` to the new service credentials. |
 | Health checks | Use a CMD probe inside the container for each endpoint so the request uses the allowed hostname `localhost`. Run `python -c 'from urllib.request import urlopen; urlopen("http://localhost:8000/healthz", timeout=5).close()'` for liveness and replace `/healthz` with `/readyz` for readiness. |
 
@@ -24,15 +24,16 @@ Set these runtime variables through Northflank secrets.
 | `DJANGO_ENV` | `production` |
 | `DJANGO_SECRET_KEY` | A fresh random value of at least 50 characters |
 | `DJANGO_ALLOWED_HOSTS` | `localhost` plus the exact web hostname, comma-separated, with no schemes or ports |
-| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Link the internal PostgreSQL connection details using these aliases |
-| `POSTGRES_SSLMODE` | `require` when the addon has TLS enabled |
+| `POSTGRES_HOST`, `POSTGRES_PORT` | Supabase session pooler hostname and `5432` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `statscrazy`, `statscrazy_django.<project-ref>`, and the dedicated login's password |
+| `POSTGRES_SSLMODE`, `PGSSLROOTCERT` | `verify-full` and the mounted path to Supabase's `prod-ca-2021.crt` |
 | `NEO4J_URL`, `NEO4J_PORT` | Private Neo4j DNS hostname and `7687` |
 | `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | Neo4j service credentials and `neo4j` |
 | `STAT_PUBLISH_TIME_ZONE` | `America/Phoenix` |
 
 Northflank terminates TLS and redirects public HTTP to HTTPS. Keep `DJANGO_TRUST_PROXY_HTTPS` unset until the ingress is verified to replace or strip client-supplied `X-Forwarded-Proto`. With the default edge setup, Django's deploy check reports two HTTPS warnings because it cannot see that edge configuration.
 
-[Northflank networking](https://northflank.com/docs/v1/application/network/networking-on-northflank) · [Database secret aliases](https://northflank.com/docs/v1/application/databases-and-persistence/connect-database-secrets-to-workloads) · [Persistent volumes](https://northflank.com/docs/v1/application/databases-and-persistence/add-a-volume)
+[Northflank networking](https://northflank.com/docs/v1/application/network/networking-on-northflank) · [Supabase connection settings](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Persistent volumes](https://northflank.com/docs/v1/application/databases-and-persistence/add-a-volume)
 
 ## First release
 
