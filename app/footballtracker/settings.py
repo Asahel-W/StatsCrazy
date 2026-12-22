@@ -13,24 +13,51 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR.parent / "dev.env")
+environment = os.getenv("DJANGO_ENV", "development")
+if environment not in {"development", "production"}:
+    raise ImproperlyConfigured("DJANGO_ENV must be development or production.")
+
+PRODUCTION = environment == "production"
+DEBUG = not PRODUCTION
+if DEBUG:
+    load_dotenv(BASE_DIR.parent / "dev.env")
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+def required_env(name):
+    value = os.getenv(name)
+    if not value or not value.strip():
+        raise ImproperlyConfigured(f"Set {name} in the runtime environment.")
+    return value
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-*3!6)mwyjuxs_^!-tz=jvj1^%^m4n=3*a#bvkk8i3o$(snaygx'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "django"]
+if PRODUCTION:
+    SECRET_KEY = required_env("DJANGO_SECRET_KEY")
+    if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
+        raise ImproperlyConfigured("Generate a strong DJANGO_SECRET_KEY for production.")
+    ALLOWED_HOSTS = [
+        host.strip() for host in required_env("DJANGO_ALLOWED_HOSTS").split(",") if host.strip()
+    ]
+    if not ALLOWED_HOSTS or any(host.startswith(".") or "*" in host for host in ALLOWED_HOSTS):
+        raise ImproperlyConfigured("List exact hostnames in DJANGO_ALLOWED_HOSTS.")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
+    # Northflank redirects HTTP to HTTPS at its edge. Enable proxy-dependent
+    # Django settings only if the ingress sanitizes X-Forwarded-Proto.
+    if os.getenv("DJANGO_TRUST_PROXY_HTTPS") == "1":
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+        SECURE_SSL_REDIRECT = True
+        SECURE_REDIRECT_EXEMPT = [r"^(healthz|readyz)$"]
+        SECURE_HSTS_SECONDS = 31536000
+else:
+    SECRET_KEY = "django-insecure-local-development-only"
+    ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "django"]
 
 
 # Application definition
@@ -57,6 +84,9 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if PRODUCTION:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
 ROOT_URLCONF = 'footballtracker.urls'
 
 TEMPLATES = [
@@ -80,7 +110,7 @@ WSGI_APPLICATION = 'footballtracker.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-if os.environ.get("USE_SQLITE_FOR_TESTS") == "1":
+if os.getenv("USE_SQLITE_FOR_TESTS") == "1" and DEBUG:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
@@ -91,11 +121,15 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ["POSTGRES_DB"],
-            "USER": os.environ["POSTGRES_USER"],
-            "PASSWORD": os.environ["POSTGRES_PASSWORD"],
-            "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+            "NAME": required_env("POSTGRES_DB"),
+            "USER": required_env("POSTGRES_USER"),
+            "PASSWORD": required_env("POSTGRES_PASSWORD"),
+            "HOST": required_env("POSTGRES_HOST") if PRODUCTION else os.getenv("POSTGRES_HOST", "localhost"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "OPTIONS": {
+                "connect_timeout": 5,
+                "sslmode": os.getenv("POSTGRES_SSLMODE", "prefer"),
+            },
         }
     }
 
@@ -135,21 +169,36 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+FRONTEND_DIST = BASE_DIR / "frontend-dist"
+STATICFILES_DIRS = [("frontend", FRONTEND_DIST)] if FRONTEND_DIST.is_dir() else []
+
+if FRONTEND_DIST.is_dir():
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    }
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+if DEBUG:
+    MAILERS = {
+        "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
+    }
 
 
 # Configure your connection credentials
-NEOMODEL_NEO4J_BOLT_URL = f"bolt://{os.getenv("NEO4J_USERNAME")}:{os.getenv("NEO4J_PASSWORD")}@{os.getenv("NEO4J_URL")}:{os.getenv("NEO4J_PORT")}"
+graph_env = required_env if PRODUCTION else os.getenv
+NEOMODEL_NEO4J_BOLT_URL = (
+    f"{os.getenv('NEO4J_SCHEME', 'bolt')}://{graph_env('NEO4J_USERNAME')}:"
+    f"{graph_env('NEO4J_PASSWORD')}@{graph_env('NEO4J_URL')}:"
+    f"{os.getenv('NEO4J_PORT', '7687')}/{os.getenv('NEO4J_DATABASE') or 'neo4j'}"
+)
+if PRODUCTION:
+    NEOMODEL_MAX_CONNECTION_POOL_SIZE = 10
 
 TASKS = {
     "default":

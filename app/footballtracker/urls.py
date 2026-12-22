@@ -14,12 +14,20 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
 from django.urls import path
 from League.views import graphql_view
+from .views import frontend, live, ready
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
     path('graphql/', graphql_view, name='graphql'),
     path('graphql', graphql_view),
+    path('healthz', live),
+    path('readyz', ready),
 ]
+
+if settings.PRODUCTION:
+    urlpatterns.append(path("", frontend, name="frontend"))
+else:
+    urlpatterns.append(path("admin/", admin.site.urls))

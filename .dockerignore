@@ -1,0 +1,12 @@
+.git
+.idea
+.beta-data
+**/.env*
+**/dev.env
+example.env
+**/*.sqlite3*
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/node_modules
+**/dist

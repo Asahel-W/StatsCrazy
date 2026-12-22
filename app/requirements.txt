@@ -1,8 +1,8 @@
-Django
-neomodel
-django-neomodel
-psycopg2-binary
-dotenv
-python-dateutil
+Django==6.1.4
+neomodel==5.3.3
+django-neomodel==0.2.0
+psycopg2-binary==2.9.13
+python-dotenv==1.2.4
+python-dateutil==4.0.0
 django-tasks-db==0.13.0
-graphql-core>=3.2,<3.3
+graphql-core==3.2.14

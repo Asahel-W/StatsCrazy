@@ -1,0 +1,6 @@
+**/.env*
+**/dev.env
+**/*.sqlite3*
+**/__pycache__
+**/*.py[cod]
+**/.venv

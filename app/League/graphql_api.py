@@ -104,7 +104,16 @@ def pagination(limit, offset):
     return {"limit": limit, "offset": offset}
 
 
+def charge_resolver(info):
+    context = info.context
+    if isinstance(context, dict) and "resolver_budget" in context:
+        if context["resolver_budget"] <= 0:
+            raise GraphQLError("Query exceeds the resolver limit. Reduce pagination or nested fields.")
+        context["resolver_budget"] -= 1
+
+
 def root_field(label, singular, parent, info, limit=25, offset=0, **filters):
+    charge_resolver(info)
     parameters = pagination(1 if singular else limit, offset)
     if label == "Player" and filters.get("team_id") is not None:
         parameters["season"] = filters.get("season")
@@ -136,6 +145,7 @@ def root_field(label, singular, parent, info, limit=25, offset=0, **filters):
 
 
 def relationship_field(label, target, relation, direction, singular, edges, parent, info, limit=25, offset=0):
+    charge_resolver(info)
     parameters = pagination(1 if singular else limit, offset)
     parameters["id"] = parent.element_id
     path = f"-[r:{relation}]->" if direction == "OUT" else f"<-[r:{relation}]-"
@@ -158,14 +168,17 @@ def node_property(property_name, parent, info):
 
 
 def resolve_stats_seasons(parent, info):
+    charge_resolver(info)
     return stat_seasons()
 
 
 def resolve_stats_history_seasons(parent, info):
+    charge_resolver(info)
     return list(PublishedStat.objects.order_by("-season").values_list("season", flat=True).distinct())
 
 
 def resolve_stats_history(parent, info, season=None, topic=None, limit=12, offset=0):
+    charge_resolver(info)
     pagination(limit, offset)
     history = PublishedStat.objects.all()
     if season is not None:
@@ -179,6 +192,7 @@ def resolve_stats_history(parent, info, season=None, topic=None, limit=12, offse
 
 
 def resolve_stats_feed(parent, info, season=None, topic=None, limit=12, offset=0):
+    charge_resolver(info)
     pagination(limit, offset)
     seasons = stat_seasons()
     if season is None:
