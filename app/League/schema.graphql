@@ -1,0 +1,334 @@
+scalar Date
+scalar DateTime
+
+enum RelationshipDirection { OUT IN }
+
+directive @relationship(type: String!, direction: RelationshipDirection!, properties: String) on FIELD_DEFINITION
+
+type Player {
+  player_id: String
+  first_name: String
+  last_name: String
+  player_number: String
+  position: String
+  active: Boolean
+  playedInGame(limit: Int = 25, offset: Int = 0): [Game!]! @relationship(type: "PLAYED_IN", direction: OUT, properties: "PlayedIn")
+  playedInGameEdges(limit: Int = 25, offset: Int = 0): [GamePlayedInEdge!]!
+  hasGameStatsPlayergamestats(limit: Int = 25, offset: Int = 0): [PlayerGameStats!]! @relationship(type: "HAS_GAME_STATS", direction: OUT)
+  hasSeasonStatsPlayerseasonstats(limit: Int = 25, offset: Int = 0): [PlayerSeasonStats!]! @relationship(type: "HAS_SEASON_STATS", direction: OUT)
+  memberOfRoster(limit: Int = 25, offset: Int = 0): [Roster!]! @relationship(type: "MEMBER_OF", direction: OUT, properties: "MemberOf")
+  memberOfRosterEdges(limit: Int = 25, offset: Int = 0): [RosterMemberOfEdge!]!
+  eventActor(limit: Int = 25, offset: Int = 0): [Event!]! @relationship(type: "ACTOR", direction: IN, properties: "Actor")
+  eventActorEdges(limit: Int = 25, offset: Int = 0): [EventActorEdge!]!
+  eventAgainst(limit: Int = 25, offset: Int = 0): [Event!]! @relationship(type: "AGAINST", direction: IN)
+  eventTargeted(limit: Int = 25, offset: Int = 0): [Event!]! @relationship(type: "TARGETED", direction: IN)
+  eventForcedBy(limit: Int = 25, offset: Int = 0): [Event!]! @relationship(type: "FORCED_BY", direction: IN)
+}
+
+type Team {
+  team_id: String
+  name: String
+  abbreviation: String
+  league: String
+  conference: String
+  division: String
+  playedInGame(limit: Int = 25, offset: Int = 0): [Game!]! @relationship(type: "PLAYED_IN", direction: OUT, properties: "PlayedIn1")
+  playedInGameEdges(limit: Int = 25, offset: Int = 0): [GamePlayedIn1Edge!]!
+  playOffense(limit: Int = 25, offset: Int = 0): [Play!]! @relationship(type: "OFFENSE", direction: IN)
+  playDefense(limit: Int = 25, offset: Int = 0): [Play!]! @relationship(type: "DEFENSE", direction: IN)
+  playergamestatsForTeam(limit: Int = 25, offset: Int = 0): [PlayerGameStats!]! @relationship(type: "FOR_TEAM", direction: IN)
+  rosterOwnedBy(limit: Int = 25, offset: Int = 0): [Roster!]! @relationship(type: "OWNED_BY", direction: IN)
+}
+
+type Game {
+  game_id: String
+  season_type: String
+  location: String
+  stadium: String
+  status: String
+  season: Int
+  week: Int
+  date: Date
+  kickoff: DateTime
+  playerPlayedIn(limit: Int = 25, offset: Int = 0): [Player!]! @relationship(type: "PLAYED_IN", direction: IN, properties: "PlayedIn")
+  playerPlayedInEdges(limit: Int = 25, offset: Int = 0): [PlayerPlayedInEdge!]!
+  teamPlayedIn(limit: Int = 25, offset: Int = 0): [Team!]! @relationship(type: "PLAYED_IN", direction: IN, properties: "PlayedIn1")
+  teamPlayedInEdges(limit: Int = 25, offset: Int = 0): [TeamPlayedIn1Edge!]!
+  inSeasonSeason: Season @relationship(type: "IN_SEASON", direction: OUT)
+  hasPlayPlay(limit: Int = 25, offset: Int = 0): [Play!]! @relationship(type: "HAS_PLAY", direction: OUT)
+  playergamestatsForGame(limit: Int = 25, offset: Int = 0): [PlayerGameStats!]! @relationship(type: "FOR_GAME", direction: IN)
+}
+
+type Play {
+  play_id: String
+  source_play_id: String
+  source: String
+  season_type: String
+  play_type: String
+  description: String
+  play_order: Int
+  season: Int
+  quarter: Int
+  clock_seconds_remaining: Int
+  down: Int
+  yards_to_go: Int
+  yardline_100: Int
+  score_differential: Int
+  nullified: Boolean
+  pass_attempt: Boolean
+  complete_pass: Boolean
+  rush_attempt: Boolean
+  sack: Boolean
+  interception: Boolean
+  fumble: Boolean
+  touchdown: Boolean
+  yards_gained: Int
+  passing_yards: Int
+  rushing_yards: Int
+  air_yards: Int
+  yards_after_catch: Int
+  gameHasPlay: Game @relationship(type: "HAS_PLAY", direction: IN)
+  offenseTeam: Team @relationship(type: "OFFENSE", direction: OUT)
+  defenseTeam: Team @relationship(type: "DEFENSE", direction: OUT)
+  hasEventEvent(limit: Int = 25, offset: Int = 0): [Event!]! @relationship(type: "HAS_EVENT", direction: OUT)
+}
+
+type Event {
+  event_id: String
+  event_type: String
+  description: String
+  sequence: Int
+  yards: Int
+  touchdown: Boolean
+  playHasEvent: Play @relationship(type: "HAS_EVENT", direction: IN)
+  actorPlayer(limit: Int = 25, offset: Int = 0): [Player!]! @relationship(type: "ACTOR", direction: OUT, properties: "Actor")
+  actorPlayerEdges(limit: Int = 25, offset: Int = 0): [PlayerActorEdge!]!
+  againstPlayer(limit: Int = 25, offset: Int = 0): [Player!]! @relationship(type: "AGAINST", direction: OUT)
+  targetedPlayer(limit: Int = 25, offset: Int = 0): [Player!]! @relationship(type: "TARGETED", direction: OUT)
+  forcedByPlayer(limit: Int = 25, offset: Int = 0): [Player!]! @relationship(type: "FORCED_BY", direction: OUT)
+}
+
+type Season {
+  season_id: String
+  year: Int
+  gameInSeason(limit: Int = 25, offset: Int = 0): [Game!]! @relationship(type: "IN_SEASON", direction: IN)
+  playerseasonstatsForSeason(limit: Int = 25, offset: Int = 0): [PlayerSeasonStats!]! @relationship(type: "FOR_SEASON", direction: IN)
+}
+
+type PlayerGameStats {
+  player_game_stats_id: String
+  season_type: String
+  season: Int
+  week: Int
+  passing_attempts: Int
+  passing_completions: Int
+  passing_yards: Int
+  passing_touchdowns: Int
+  interceptions_thrown: Int
+  sacks_taken: Int
+  rushing_attempts: Int
+  rushing_yards: Int
+  rushing_touchdowns: Int
+  targets: Int
+  receptions: Int
+  receiving_yards: Int
+  receiving_touchdowns: Int
+  fumbles: Int
+  fumbles_lost: Int
+  solo_tackles: Int
+  assisted_tackles: Int
+  sacks: Float
+  defensive_interceptions: Int
+  forced_fumbles: Int
+  fumble_recoveries: Int
+  defensive_touchdowns: Int
+  field_goals_attempted: Int
+  field_goals_made: Int
+  extra_points_attempted: Int
+  extra_points_made: Int
+  updated_at: DateTime
+  playerHasGameStats: Player @relationship(type: "HAS_GAME_STATS", direction: IN)
+  forGameGame: Game @relationship(type: "FOR_GAME", direction: OUT)
+  forTeamTeam: Team @relationship(type: "FOR_TEAM", direction: OUT)
+}
+
+type PlayerSeasonStats {
+  player_season_stats_id: String
+  season_type: String
+  season: Int
+  games_played: Int
+  games_started: Int
+  passing_attempts: Int
+  passing_completions: Int
+  passing_yards: Int
+  passing_touchdowns: Int
+  interceptions_thrown: Int
+  sacks_taken: Int
+  rushing_attempts: Int
+  rushing_yards: Int
+  rushing_touchdowns: Int
+  targets: Int
+  receptions: Int
+  receiving_yards: Int
+  receiving_touchdowns: Int
+  fumbles: Int
+  fumbles_lost: Int
+  solo_tackles: Int
+  assisted_tackles: Int
+  sacks: Float
+  defensive_interceptions: Int
+  forced_fumbles: Int
+  fumble_recoveries: Int
+  defensive_touchdowns: Int
+  field_goals_attempted: Int
+  field_goals_made: Int
+  extra_points_attempted: Int
+  extra_points_made: Int
+  updated_at: DateTime
+  playerHasSeasonStats: Player @relationship(type: "HAS_SEASON_STATS", direction: IN)
+  forSeasonSeason: Season @relationship(type: "FOR_SEASON", direction: OUT)
+}
+
+type Roster {
+  roster_id: String
+  year: Date
+  playerMemberOf(limit: Int = 25, offset: Int = 0): [Player!]! @relationship(type: "MEMBER_OF", direction: IN, properties: "MemberOf")
+  playerMemberOfEdges(limit: Int = 25, offset: Int = 0): [PlayerMemberOfEdge!]!
+  ownedByTeam: Team @relationship(type: "OWNED_BY", direction: OUT)
+}
+
+interface PlayedIn {
+  team_id: String
+  position: String
+  jersey_number: String
+  started: Boolean
+  offensive_snaps: Int
+  defensive_snaps: Int
+  special_teams_snaps: Int
+}
+
+type PlayedInProperties implements PlayedIn {
+  team_id: String
+  position: String
+  jersey_number: String
+  started: Boolean
+  offensive_snaps: Int
+  defensive_snaps: Int
+  special_teams_snaps: Int
+}
+
+interface PlayedIn1 {
+  side: String
+  score: Int
+}
+
+type PlayedIn1Properties implements PlayedIn1 {
+  side: String
+  score: Int
+}
+
+interface Actor {
+  credit: Float
+  role: String
+}
+
+type ActorProperties implements Actor {
+  credit: Float
+  role: String
+}
+
+interface MemberOf {
+  start_date: Date
+  end_date: Date
+}
+
+type MemberOfProperties implements MemberOf {
+  start_date: Date
+  end_date: Date
+}
+
+type GamePlayedInEdge {
+  node: Game!
+  properties: PlayedInProperties!
+}
+
+type RosterMemberOfEdge {
+  node: Roster!
+  properties: MemberOfProperties!
+}
+
+type EventActorEdge {
+  node: Event!
+  properties: ActorProperties!
+}
+
+type GamePlayedIn1Edge {
+  node: Game!
+  properties: PlayedIn1Properties!
+}
+
+type PlayerPlayedInEdge {
+  node: Player!
+  properties: PlayedInProperties!
+}
+
+type TeamPlayedIn1Edge {
+  node: Team!
+  properties: PlayedIn1Properties!
+}
+
+type PlayerActorEdge {
+  node: Player!
+  properties: ActorProperties!
+}
+
+type PlayerMemberOfEdge {
+  node: Player!
+  properties: MemberOfProperties!
+}
+
+enum StatTopic { OFFENSE DEFENSE }
+enum StatReferenceKind { GAME PLAYER }
+
+type StatReference {
+  kind: StatReferenceKind!
+  id: ID!
+  label: String!
+}
+
+type StatPost {
+  id: ID!
+  topic: StatTopic!
+  label: String!
+  headline: String!
+  detail: String!
+  occurredAt: DateTime!
+  publishedAt: DateTime
+  publicationDate: Date
+  seasonTotal: Boolean!
+  season: Int!
+  references: [StatReference!]!
+}
+
+type Query {
+  statsSeasons: [Int!]!
+  statsHistorySeasons: [Int!]!
+  statsHistory(season: Int, topic: StatTopic, limit: Int = 12, offset: Int = 0): [StatPost!]!
+  statsFeed(season: Int, topic: StatTopic, limit: Int = 12, offset: Int = 0): [StatPost!]!
+  players(player_id: String, name: String, team_id: String, season: Int, limit: Int = 25, offset: Int = 0): [Player!]!
+  teams(team_id: String, abbreviation: String, limit: Int = 25, offset: Int = 0): [Team!]!
+  games(game_id: String, season: Int, team_id: String, season_type: String, location: String, date: Date, limit: Int = 25, offset: Int = 0): [Game!]!
+  plays(play_id: String, game_id: String, limit: Int = 25, offset: Int = 0): [Play!]!
+  events(event_id: String, play_id: String, limit: Int = 25, offset: Int = 0): [Event!]!
+  seasons(year: Int, limit: Int = 25, offset: Int = 0): [Season!]!
+  playerGameStats(player_id: String, game_id: String, limit: Int = 25, offset: Int = 0): [PlayerGameStats!]!
+  playerSeasonStats(player_id: String, season: Int, season_type: String, limit: Int = 25, offset: Int = 0): [PlayerSeasonStats!]!
+  rosters(team_id: String, season: Int, limit: Int = 25, offset: Int = 0): [Roster!]!
+  player(player_id: String!): Player
+  team(team_id: String!): Team
+  game(game_id: String!): Game
+  play(play_id: String!): Play
+  event(event_id: String!): Event
+  season(year: Int!): Season
+}
+

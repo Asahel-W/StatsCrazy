@@ -1,0 +1,104 @@
+services:
+  frontend:
+    build: ./frontend
+    environment:
+      GRAPHQL_PROXY_TARGET: http://django:8000
+      FRONTEND_WATCH_POLLING: "true"
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+    depends_on:
+      - django
+
+  django:
+    build: ./app
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    volumes:
+      - ./app:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - dev.env
+    depends_on:
+      - neo4j
+      - postgres
+
+  neo4j:
+    image: neo4j:latest
+    container_name: neo4j_server
+    ports:
+      - "7474:7474"
+      - "7373:7373"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=${NEO4J_USERNAME}/${NEO4J_PASSWORD}
+      - NEO4J_PLUGINS=["apoc"]
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+      - neo4j_import:/import
+      - neo4j_plugins:/plugins
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18
+    container_name: sports-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+  worker:
+    build: ./app
+    command: [ "python", "manage.py", "db_worker", "--no-reload" ]
+    volumes:
+      - ./app:/app
+    env_file:
+      - dev.env
+    depends_on:
+      - postgres
+      - neo4j
+    restart: unless-stopped
+
+  stats-publisher:
+    build: ./app
+    command: ["sh", "-ec", "python manage.py migrate League --noinput && exec python manage.py publish_daily_stat --watch"]
+    volumes:
+      - ./app:/app
+    env_file:
+      - dev.env
+    depends_on:
+      - postgres
+      - neo4j
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "5m"
+      OLLAMA_NO_CLOUD: "1"
+    cpus: 1.5
+    mem_limit: 4g
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  neo4j_import:
+  neo4j_plugins:
+  postgres_data:
+  ollama_data:

@@ -1,0 +1,8 @@
+Django
+neomodel
+django-neomodel
+psycopg2-binary
+dotenv
+python-dateutil
+django-tasks-db==0.13.0
+graphql-core>=3.2,<3.3

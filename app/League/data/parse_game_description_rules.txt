@@ -1,0 +1,66 @@
+Extract facts from NFL play-by-play descriptions.
+
+Rules:
+- Parse only details explicitly stated. Do not guess or derive values.
+- Preserve player names and team abbreviations as written.
+- A completed pass has a receiver; an incomplete pass has a target.
+- For runs and completed passes, names in parentheses are tacklers.
+- For incomplete passes, names in parentheses are defenders, not necessarily tacklers.
+- Use the fumble_forcer actor only when the description explicitly credits the player with forcing a fumble.
+- Output only valid JSON, with no explanation or markdown.
+- Use this shape: {"event_type":"...", "actors":{}, "details":{}, "penalties":[]}
+- Include only supported fields. Use [] when there are no penalties.
+
+EXAMPLES
+
+1. Description:
+E.Pineiro kicks 63 yards from CAR 35 to ATL 2. C.Patterson to ATL 27 for 25 yards (S.Franklin). PENALTY on ATL-M.Ford, Offensive Holding, 10 yards, enforced at ATL 27.
+Parse:
+{"event_type":"kickoff_return","actors":{"kicker":"E.Pineiro","returner":"C.Patterson","tacklers":["S.Franklin"]},"details":{"kick_yards":63,"kick_from":"CAR 35","kick_to":"ATL 2","return_yards":25,"return_to":"ATL 27"},"penalties":[{"player":"M.Ford","team":"ATL","type":"Offensive Holding","yards":10,"enforced_at":"ATL 27"}]}
+
+2. Description:
+A.Ingold right guard to MIA 42 for 3 yards (E.Oliver).
+Parse:
+{"event_type":"rush","actors":{"rusher":"A.Ingold","tacklers":["E.Oliver"]},"details":{"direction":"right guard","yards_gained":3,"end_position":"MIA 42"},"penalties":[]}
+
+3. Description:
+T.Tagovailoa pass short left to J.Waddle to MIA 33 for 3 yards (R.Douglas).
+Parse:
+{"event_type":"pass_complete","actors":{"passer":"T.Tagovailoa","receiver":"J.Waddle","tacklers":["R.Douglas"]},"details":{"pass_direction":"short left","yards_gained":3,"end_position":"MIA 33"},"penalties":[]}
+
+4. Description:
+T.Bass kicks 65 yards from BUF 35 to NE 0. A.Gibson pushed ob at NE 42 for 42 yards (K.Jackson).
+Parse:
+{"event_type":"kickoff_return","actors":{"kicker":"T.Bass","returner":"A.Gibson","tacklers":["K.Jackson"]},"details":{"kick_yards":65,"kick_from":"BUF 35","kick_to":"NE 0","return_yards":42,"return_to":"NE 42"},"penalties":[]}
+
+5. Description:
+Z.Wilson sacked at NYJ 31 for -1 yards (sack split by L.Floyd and E.Oliver).
+Parse:
+{"event_type":"sack","actors":{"sacked_player":"Z.Wilson","sackers":["L.Floyd","E.Oliver"]},"details":{"yards_gained":-1,"sack_position":"NYJ 31"},"penalties":[]}
+
+6. Description:
+J.Myers kicks 65 yards from SEA 35 to end zone, Touchback to the ARZ 30.
+Parse:
+{"event_type":"kickoff_touchback","actors":{"kicker":"J.Myers"},"details":{"kick_yards":65,"kick_from":"SEA 35","destination":"end zone","touchback":true,"end_position":"ARZ 30"},"penalties":[]}
+
+7. Description:
+P.Mahomes pass deep right intended for N.Gray INTERCEPTED by T.Rapp [Da.Jones] at BUF 45. T.Rapp to 50 for 5 yards (J.Smith-Schuster).
+Parse:
+{"event_type":"interception_return","actors":{"passer":"P.Mahomes","target":"N.Gray","interceptor":"T.Rapp","tacklers":["J.Smith-Schuster"]},"details":{"pass_direction":"deep right","interception_at":"BUF 45","return_yards":5,"return_to":"50"},"penalties":[]}
+
+8. Description:
+B.Purdy pass incomplete short right to J.Jennings (B.Young).
+Parse:
+{"event_type":"pass_incomplete","actors":{"passer":"B.Purdy","target":"J.Jennings","defenders":["B.Young"]},"details":{"pass_direction":"short right"},"penalties":[]}
+
+9. Description:
+M.Stafford sacked at LA 36 for -9 yards (J.Hargrave).
+Parse:
+{"event_type":"sack","actors":{"sacked_player":"M.Stafford","sacker":"J.Hargrave"},"details":{"yards_gained":-9,"sack_position":"LA 36"},"penalties":[]}
+
+10. Description:
+B.Baringer punts 52 yards to NYJ 13, Center-J.Cardona. X.Gipson pushed ob at NE 47 for 40 yards (D.Pettus).
+Parse:
+{"event_type":"punt_return","actors":{"punter":"B.Baringer","long_snapper":"J.Cardona","returner":"X.Gipson","tacklers":["D.Pettus"]},"details":{"punt_yards":52,"punt_to":"NYJ 13","return_yards":40,"return_to":"NE 47"},"penalties":[]}
+
+NEW PLAY TO PARSE:
