@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, CircleDot, Clock3, MapPin } from 'lucide-react'
 import { DataTable, GameStatus, LoadState, TeamMark } from './components'
 import { gameDate, gameRound, gameSides, gameVenue, kickoffTime, number, playerName, playerSeason, queries, seasonLabels, statGroups, useGraphQL } from './data'
+import { TrackPlayer } from './Community'
 
 const historyPageSize = 24
 
@@ -133,25 +134,25 @@ function clock(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export function PlayerPage({ id }) {
+export function PlayerPage({ id, community }) {
   const result = useGraphQL(queries.player, { id })
   const player = result.data?.player
 
   useEffect(() => {
-    if (player) document.title = `${playerName(player)} · Football Tracker`
+    if (player) document.title = `${playerName(player)} · StatsCrazy`
   }, [player])
 
   return (
     <div className="detail">
       <a className="back-link" href="#players"><ArrowLeft size={17} /> Back to players</a>
       <LoadState result={result} noun="player">
-        {player ? <PlayerStats player={player} /> : <div className="empty"><h2>Player not found</h2></div>}
+        {player ? <PlayerStats player={player} community={community} /> : <div className="empty"><h2>Player not found</h2></div>}
       </LoadState>
     </div>
   )
 }
 
-function PlayerStats({ player }) {
+function PlayerStats({ player, community }) {
   const team = player.memberOfRoster[0]?.ownedByTeam
   const season = playerSeason(player)
   const periods = Object.keys(seasonLabels).filter(period =>
@@ -183,6 +184,7 @@ function PlayerStats({ player }) {
           <h1>{playerName(player)}</h1>
           <span>{[player.player_number && `#${player.player_number}`, player.position].filter(Boolean).join(' · ')}</span>
         </div>
+        <TrackPlayer playerId={player.player_id} community={community} />
       </section>
       <section aria-labelledby="season-heading">
         <div className="section-heading section-heading-with-control">

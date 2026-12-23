@@ -85,7 +85,7 @@ def import_boxscore(espn_game_id, boxscore, resolve):
                 record["stats"].update(boxscore_stats(group["name"], values))
 
     if not records:
-        return
+        return set()
     rows, _ = db.cypher_query(
         """
         MATCH (g:Game {espn_game_id: $espn_game_id})
@@ -112,6 +112,7 @@ def import_boxscore(espn_game_id, boxscore, resolve):
     for players, season, season_type in rows:
         if season is not None and season_type is not None:
             refresh_season_stats(players, season, season_type)
+    return {player_id for players, _, _ in rows for player_id in players}
 
 
 def refresh_season_stats(players, season, season_type):

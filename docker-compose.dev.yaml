@@ -10,6 +10,7 @@ services:
       - ./frontend/src:/app/src
       - ./frontend/public:/app/public
       - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.js:/app/vite.config.js
     depends_on:
       - django
 
@@ -69,7 +70,7 @@ services:
 
   stats-publisher:
     build: ./app
-    command: ["sh", "-ec", "python manage.py migrate League --noinput && exec python manage.py publish_daily_stat --watch"]
+    command: ["sh", "-ec", "python manage.py migrate --noinput && exec python manage.py publish_daily_stat --watch"]
     volumes:
       - ./app:/app
     env_file:

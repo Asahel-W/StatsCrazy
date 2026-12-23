@@ -8,6 +8,10 @@ export default defineConfig(({ mode }) => {
       target: env.GRAPHQL_PROXY_TARGET || 'http://127.0.0.1:8000',
       changeOrigin: true,
     },
+    '/api': {
+      target: env.GRAPHQL_PROXY_TARGET || 'http://127.0.0.1:8000',
+      changeOrigin: false,
+    },
   }
 
   return {

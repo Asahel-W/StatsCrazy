@@ -7,6 +7,7 @@ from collections import defaultdict
 from neomodel import db
 
 from .ai import DESCRIPTION_SCHEMA, parse_description
+from .player_tracking import check_player_updates
 from .stats_import import import_boxscore
 
 
@@ -113,7 +114,9 @@ def import_game_plays(espn_game_id, game, *, enrich=True):
         name = athlete.get("displayName") or f"{athlete.get('firstName', '')} {athlete.get('lastName', '')}"
         return resolve_player(name, name, roster, team), team
 
-    import_boxscore(espn_game_id, game.get("boxscore", []), resolve_athlete)
+    updated_players = import_boxscore(espn_game_id, game.get("boxscore", []), resolve_athlete)
+    if updated_players:
+        check_player_updates(updated_players)
     if not enrich:
         return []
 

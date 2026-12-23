@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, UserRound } from 'lucide-react'
 import { LoadState } from './components'
+import { Comments } from './Community'
 import { queries, useGraphQL } from './data'
 
 const INITIAL_POSTS = 8
@@ -13,11 +14,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric',
 })
 
-export default function StatsFeed({ selection, onSelectionChange }) {
-  return <FeedView key={selection.view} selection={selection} onSelectionChange={onSelectionChange} />
+export default function StatsFeed({ selection, onSelectionChange, community }) {
+  return <FeedView key={selection.view} selection={selection} onSelectionChange={onSelectionChange} community={community} />
 }
 
-function FeedView({ selection, onSelectionChange }) {
+function FeedView({ selection, onSelectionChange, community }) {
   const { view, season, topic } = selection
   const daily = view === 'daily'
   const [page, setPage] = useState(0)
@@ -53,7 +54,9 @@ function FeedView({ selection, onSelectionChange }) {
             {posts.length ? (
               <>
                 <div className="stats-posts">
-                  {posts.slice(0, daily ? INITIAL_POSTS : visiblePosts).map(item => <StatPost key={item.id} item={item} />)}
+                  {posts.slice(0, daily ? INITIAL_POSTS : visiblePosts).map(item => (
+                    <StatPost key={item.id} item={item} community={community} published={daily} />
+                  ))}
                 </div>
                 {daily && (page > 0 || posts.length > INITIAL_POSTS) && (
                   <div className="pagination" aria-label="Daily stats pages">
@@ -117,7 +120,7 @@ function FeedView({ selection, onSelectionChange }) {
   )
 }
 
-function StatPost({ item }) {
+function StatPost({ item, community, published }) {
   const [copyStatus, setCopyStatus] = useState('')
   const occurred = new Date(item.occurredAt)
   const date = dateFormat.format(occurred)
@@ -146,7 +149,7 @@ function StatPost({ item }) {
       <span className="stat-avatar" aria-hidden="true"><ChartNoAxesColumn size={21} /></span>
       <div className="stat-post-content">
         <header className="stat-post-meta">
-          <strong>Football Tracker</strong><span aria-hidden="true">·</span>
+          <strong>StatsCrazy</strong><span aria-hidden="true">·</span>
           <time dateTime={item.publishedAt || item.occurredAt}>{publishedDate || sourceDate}</time>
         </header>
         <span className="stat-post-label">{item.label}</span>
@@ -167,6 +170,7 @@ function StatPost({ item }) {
           </button>
           <span className="sr-only" role="status">{copyStatus}</span>
         </div>
+        {published && <Comments statId={item.id} community={community} />}
       </div>
     </article>
   )

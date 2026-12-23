@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { CalendarDays, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, MapPin, Search, Shield, UserRound, X } from 'lucide-react'
 import { GamePage, PlayerPage } from './Details'
 import StatsFeed from './StatsFeed'
+import { AccountButton, AccountDialog } from './Community'
+import { useCommunity } from './account-api'
 import { GameStatus, LoadState, TeamMark } from './components'
 import { gameDate, gameSides, gameVenue, number, playerName, playerSeason, queries, useGraphQL } from './data'
 
@@ -20,6 +22,7 @@ export default function App() {
   const [playerSearch, setPlayerSearch] = useState(emptyPlayer)
   const [statsSelection, setStatsSelection] = useState({ view: 'daily', season: null, topic: null })
   const { data: reference } = useGraphQL(queries.filters)
+  const community = useCommunity()
 
   useEffect(() => {
     const onRouteChange = () => setRoute(currentRoute())
@@ -30,7 +33,7 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
     const titles = { games: 'NFL Games', players: 'NFL Players', stats: 'NFL Stats Feed' }
-    document.title = `${titles[route.section]} · Football Tracker`
+    document.title = `${titles[route.section]} · StatsCrazy`
   }, [route.section, route.id])
 
   const players = route.section === 'players'
@@ -44,18 +47,20 @@ export default function App() {
         <div className="wrap header-row">
           <a className="wordmark" href="#games">
             <span className="brand-icon" aria-hidden="true"><Shield size={22} strokeWidth={2.3} /></span>
-            <span>Football<span className="brand-accent"> Tracker</span></span>
+            <span>Stats<span className="brand-accent">Crazy</span></span>
           </a>
           <nav aria-label="Main navigation" className="nav">
             <a href="#games" aria-current={route.section === 'games' ? 'page' : undefined}><CalendarDays size={16} /> Games</a>
             <a href="#players" aria-current={players ? 'page' : undefined}><UserRound size={16} /> Players</a>
             <a href="#stats" aria-current={route.section === 'stats' ? 'page' : undefined}><ChartNoAxesColumn size={16} /> Stats</a>
           </nav>
+          <AccountButton community={community} />
         </div>
       </header>
+      <AccountDialog community={community} />
       <main id="main" className="wrap" tabIndex={-1}>
-        {route.section === 'stats' ? <StatsFeed selection={statsSelection} onSelectionChange={setStatsSelection} /> : route.id ? (
-          players ? <PlayerPage key={route.id} id={route.id} /> : <GamePage key={route.id} id={route.id} />
+        {route.section === 'stats' ? <StatsFeed selection={statsSelection} onSelectionChange={setStatsSelection} community={community} /> : route.id ? (
+          players ? <PlayerPage key={route.id} id={route.id} community={community} /> : <GamePage key={route.id} id={route.id} />
         ) : (
           <Browse
             key={route.section}
@@ -68,7 +73,7 @@ export default function App() {
         )}
       </main>
       <footer className="site-footer wrap">
-        <span>Football Tracker</span>
+        <span>StatsCrazy</span>
         <a href="https://www.pexels.com/photo/nfl-stadium-field-full-with-crowd-watching-the-game-during-daytime-128457/" target="_blank" rel="noreferrer">Stadium photo by Robert Hernandez Villalta</a>
       </footer>
     </>

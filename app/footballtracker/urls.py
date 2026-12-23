@@ -17,12 +17,21 @@ Including another URLconf
 from django.conf import settings
 from django.contrib import admin
 from django.urls import path
+from League import community
 from League.views import graphql_view
 from .views import frontend, live, ready
 
 urlpatterns = [
     path('graphql/', graphql_view, name='graphql'),
     path('graphql', graphql_view),
+    path("api/account/", community.account),
+    path("api/account/create/", community.create_account),
+    path("api/account/sign-in/", community.sign_in),
+    path("api/account/sign-out/", community.sign_out),
+    path("api/stats/<str:stat_id>/comments/", community.comments),
+    path("api/tracking/", community.tracking),
+    path("api/tracking/set/", community.set_tracking),
+    path("api/tracking/read/", community.read_updates),
     path('healthz', live),
     path('readyz', ready),
 ]

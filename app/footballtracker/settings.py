@@ -47,6 +47,8 @@ if PRODUCTION:
         raise ImproperlyConfigured("List exact hostnames in DJANGO_ALLOWED_HOSTS.")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # The configured public hosts serve the frontend through HTTPS at the ingress.
+    CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
     DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
     # Northflank redirects HTTP to HTTPS at its edge. Enable proxy-dependent
     # Django settings only if the ingress sanitizes X-Forwarded-Proto.

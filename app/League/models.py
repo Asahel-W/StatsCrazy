@@ -1,6 +1,7 @@
 from neomodel import StructuredNode, StringProperty, IntegerProperty, RelationshipTo, BooleanProperty, UniqueIdProperty, \
     StructuredRel, DateTimeProperty, DateProperty, FloatProperty, DateTimeNeo4jFormatProperty
 
+from django.conf import settings
 from django.db import models
 
 
@@ -23,6 +24,40 @@ class PublishedStat(models.Model):
 
     class Meta:
         ordering = ("-publication_date",)
+
+
+class StatComment(models.Model):
+    stat = models.ForeignKey(PublishedStat, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    body = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["stat", "-id"])]
+
+
+class TrackedPlayer(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    player_key = models.CharField(max_length=166, db_index=True)
+    player_id = models.CharField(max_length=160)
+    name = models.CharField(max_length=255)
+    fingerprint = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "player_key"], name="unique_tracked_player"),
+        ]
+
+
+class PlayerStatUpdate(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    player_id = models.CharField(max_length=160)
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-id"])]
 
 
 class Season(StructuredNode):

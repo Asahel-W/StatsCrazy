@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from django.tasks import task, TaskResult
 from .play_import import ESPN_TO_API_SPORTS_TEAM, import_game_plays
 from .nflverse import import_play_details
+from .player_tracking import check_player_updates
 from .stats_import import refresh_season_participation
 
 import uuid
@@ -26,6 +27,7 @@ API_SPORTS_CANCELED_GAME_IDS = {4209}
 def add_passing_metrics(first_season: int, last_season: int):
     counts = import_play_details(first_season, last_season)
     refresh_season_participation(first_season, last_season)
+    check_player_updates()
     return counts
 
 
