@@ -71,7 +71,8 @@ const statPostFields = `
 `
 
 export const queries = {
-  statsSeasons: 'query StatsSeasons { statsSeasons statsHistorySeasons }',
+  statsSeasons: 'query StatsSeasons { statsSeasons }',
+  statsHistorySeasons: 'query StatsHistorySeasons { statsHistorySeasons }',
   statsHistory: `query StatsHistory($season: Int, $topic: StatTopic, $limit: Int!, $offset: Int!) {
     statsHistory(season: $season, topic: $topic, limit: $limit, offset: $offset) { ${statPostFields} }
   }`,
@@ -116,13 +117,14 @@ export const queries = {
   }`,
 }
 
-export function useGraphQL(query, variables = {}, { refreshInterval } = {}) {
+export function useGraphQL(query, variables = {}, { refreshInterval, enabled = true } = {}) {
   const argumentsKey = JSON.stringify(variables)
   const requestKey = JSON.stringify([query, argumentsKey])
   const [result, setResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
     const load = async () => {
       try {
@@ -148,7 +150,7 @@ export function useGraphQL(query, variables = {}, { refreshInterval } = {}) {
       controller.abort()
       if (timer !== null) window.clearInterval(timer)
     }
-  }, [query, argumentsKey, requestKey, attempt, refreshInterval])
+  }, [query, argumentsKey, requestKey, attempt, refreshInterval, enabled])
 
   const current = result?.requestKey === requestKey && result.attempt === attempt
   return {

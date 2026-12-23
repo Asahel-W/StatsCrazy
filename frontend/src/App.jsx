@@ -21,7 +21,8 @@ export default function App() {
   const [gameSearch, setGameSearch] = useState(emptyGame)
   const [playerSearch, setPlayerSearch] = useState(emptyPlayer)
   const [statsSelection, setStatsSelection] = useState({ view: 'daily', season: null, topic: null })
-  const { data: reference } = useGraphQL(queries.filters)
+  const browsing = route.section !== 'stats' && !route.id
+  const { data: reference } = useGraphQL(queries.filters, {}, { enabled: browsing })
   const community = useCommunity()
 
   useEffect(() => {

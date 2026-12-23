@@ -23,7 +23,7 @@ function FeedView({ selection, onSelectionChange, community }) {
   const daily = view === 'daily'
   const [page, setPage] = useState(0)
   const [visiblePosts, setVisiblePosts] = useState(INITIAL_POSTS)
-  const seasons = useGraphQL(queries.statsSeasons, {}, { refreshInterval: 300_000 })
+  const seasons = useGraphQL(daily ? queries.statsHistorySeasons : queries.statsSeasons, {}, { refreshInterval: 300_000 })
   const feed = useGraphQL(
     daily ? queries.statsHistory : queries.statsFeed,
     daily ? { season, topic, limit: INITIAL_POSTS + 1, offset: page * INITIAL_POSTS } : { season, topic },
