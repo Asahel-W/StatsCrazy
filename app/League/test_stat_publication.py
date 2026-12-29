@@ -45,6 +45,18 @@ class DailyStatPublicationTests(TestCase):
         self.assertEqual(publish_daily_stat(date(2023, 1, 3)), (None, False))
         self.assertEqual(PublishedStat.objects.count(), 1)
 
+    def test_saved_candidates_can_publish_during_a_neo4j_outage(self, get_posts, get_seasons):
+        get_posts.return_value = [candidate("pair:1:2", "First finding"), candidate("tackles:1:3", "Second finding")]
+        first, created = publish_daily_stat(date(2023, 1, 2))
+        self.assertTrue(created)
+        self.assertEqual(first.stat_id, "pair:1:2")
+
+        get_seasons.side_effect = RuntimeError("graph unavailable")
+        second, created = publish_daily_stat(date(2023, 1, 3))
+        self.assertTrue(created)
+        self.assertEqual(second.stat_id, "tackles:1:3")
+        self.assertEqual(PublishedStat.objects.count(), 2)
+
     @override_settings(STAT_PUBLISH_TIME_ZONE="America/Phoenix")
     def test_uses_local_calendar_date(self, get_posts, get_seasons):
         get_posts.return_value = [candidate("pair:1:2", "Only available finding")]
